@@ -1,5 +1,7 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import { announcements as initialAnnouncements, events as initialEvents } from "../data/teamData";
+import { useAuth } from "./AuthContext";
+import { getAllDancers } from "../services/authService";
 
 // Create the context
 const DanceContext = createContext();
@@ -7,12 +9,27 @@ const DanceContext = createContext();
 // Create the provider
 export function DanceProvider({ children }) {
 
-  // Store learning progress for each routine
-  const [learnedRoutines, setLearnedRoutines] = useState(() => {
-    const savedProgress = localStorage.getItem("dancehub-progress");
+  const { user, hasRole } = useAuth();
+  const username = user?.username;
 
-    return savedProgress ? JSON.parse(savedProgress) : {};
+  // Store learning progress for each routine
+  const [userProgress, setUserProgress] = useState(() => {
+    const savedProgress = localStorage.getItem("dancehub-user-progress");
+
+    try {
+      return savedProgress ? JSON.parse(savedProgress) || {} : {};
+    } catch {
+      return {};
+    }
   });
+
+  // Create unique key for current user
+  const userKey = username ? `user-${username}` : null;
+
+  // Access only the current user's learning progress
+  const learnedRoutines = userKey
+    ? userProgress[userKey] || {}
+    : {};
 
   // Store announcements and load saved announcements
   const [announcements, setAnnouncements] = useState(() => {
@@ -35,10 +52,10 @@ const [events, setEvents] = useState(() => {
   // Save progress whenever it changes
   useEffect(() => {
     localStorage.setItem(
-      "dancehub-progress",
-      JSON.stringify(learnedRoutines)
+      "dancehub-user-progress",
+      JSON.stringify(userProgress)
     );
-  }, [learnedRoutines]);
+  }, [userProgress]);
 
   // Save announcements whenever they change
   useEffect(() => {
@@ -63,14 +80,40 @@ useEffect(() => {
 
   // Change the learning status of a routine
   const toggleRoutineLearned = (routineId) => {
-    setLearnedRoutines((previous) => ({
-      ...previous,
-      [routineId]: !previous[routineId]
+    if (!userKey) return;
+
+    setUserProgress((previous) => {
+      const currentProgress = previous[userKey] || {};
+
+      return {
+        ...previous,
+        [userKey]: {
+          ...currentProgress,
+          [routineId]: !currentProgress[routineId]
+        }
+      };
+    });
+  };
+
+  // Retrieve choreography progress for all dancers
+  const getTeamProgress = () => {
+    // Only coaches can access team progress
+    if (!hasRole("coach")) {
+      return [];
+    }
+
+    const dancers = getAllDancers();
+
+    return dancers.map((dancer) => ({
+      username: dancer.username,
+      learnedRoutines: userProgress[`user-${dancer.username}`] || {}
     }));
   };
 
   // Add a new team announcement
   const addAnnouncement = (newAnnouncement) => {
+    if (!hasRole("coach")) return;
+
     const announcement = {
         ...newAnnouncement,
         id: crypto.randomUUID(),
@@ -85,6 +128,8 @@ useEffect(() => {
 
     // Delete an announcement by its ID
     const deleteAnnouncement = (announcementId) => {
+      if (!hasRole("coach")) return;
+
         setAnnouncements((previous) =>
         previous.filter(
             (announcement) => announcement.id !== announcementId
@@ -94,6 +139,8 @@ useEffect(() => {
 
     // Add a new team event
 const addEvent = (newEvent) => {
+  if (!hasRole("coach")) return;
+
   const event = {
     ...newEvent,
     id: crypto.randomUUID()
@@ -107,6 +154,8 @@ const addEvent = (newEvent) => {
 
 // Delete a team event by its ID
 const deleteEvent = (eventId) => {
+  if (!hasRole("coach")) return;
+  
   setEvents((previous) =>
     previous.filter((event) => event.id !== eventId)
   );
@@ -118,6 +167,7 @@ const deleteEvent = (eventId) => {
         learnedRoutines,
         isRoutineLearned,
         toggleRoutineLearned,
+        getTeamProgress,
         announcements,
         addAnnouncement,
         deleteAnnouncement,

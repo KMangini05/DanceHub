@@ -1,8 +1,20 @@
 import { render, screen, fireEvent } from "@testing-library/react";
-import { describe, test, expect, beforeEach } from "vitest";
+import { describe, test, expect, beforeEach, vi } from "vitest";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { DanceProvider } from "../context/DanceContext";
 import RoutineDetails from "./RoutineDetails";
+
+// Simulate an authenticated dance for testing
+vi.mock("../context/AuthContext", () => ({
+    useAuth: () => ({
+        user: {
+            username: "testdancer",
+            role: "dancer"
+        },
+        isAuthenticated: true,
+        hasRole: (role) => role === "dancer"
+    })
+}));
 
 // Clear saved progress before each test
 beforeEach(() => {

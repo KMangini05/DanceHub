@@ -1,13 +1,42 @@
 import { useState } from "react";
 import { useDance } from "../context/DanceContext";
+import { routines } from "../data/teamData";
+import { validateText } from "../utils/validation";
 
 function CoachManagement() {
   // Access announcements and the add function from Context
-  const { announcements, addAnnouncement, deleteAnnouncement, events, addEvent, deleteEvent } = useDance();
+  const { 
+    announcements, 
+    addAnnouncement, 
+    deleteAnnouncement, 
+    events, 
+    addEvent, 
+    deleteEvent,
+    getTeamProgress
+  } = useDance();
+
+  // Retrieve all dancers and their progress
+  const teamProgress = getTeamProgress();
+
+  // Calculate the total number of possible completed routines
+  const totalPossibleRoutines = teamProgress.length * routines.length;
+
+  // Calculate the total number of learned routines
+  const totalLearnedRoutines = teamProgress.reduce((total, dancer) => {
+    return total + routines.filter(
+      (routine) => dancer.learnedRoutines[routine.id]
+    ).length;
+  }, 0);
+
+  // Calculate overall tea, progress percentage
+  const teamPercentage = totalPossibleRoutines > 0
+    ? Math.round((totalLearnedRoutines / totalPossibleRoutines) * 100)
+    : 0;
 
   // Store the information entered into the form
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
+  const [announcementError, setAnnouncementError] = useState("");
 
   // Store event form information
   const [eventTitle, setEventTitle] = useState("");
@@ -15,74 +44,191 @@ function CoachManagement() {
   const [eventTime, setEventTime] = useState("");
   const [eventLocation, setEventLocation] = useState("");
   const [eventType, setEventType] = useState("Practice");
+  const [eventError, setEventError] = useState("");
 
   // Handle submitting a new announcement
   const handleSubmit = (e) => {
     e.preventDefault();
+    setAnnouncementError("");
 
-    // Prevent empty announcements
-    if (!title.trim() || !message.trim()) {
-      return;
+    try {
+      // Validate announcement input
+      const cleanTitle = validateText(title, "Announcement title", 100);
+      const cleanMessage = validateText(message, "Announcement message", 1000);
+
+      // Add the validated announcement
+      addAnnouncement({
+        title: cleanTitle,
+        message: cleanMessage
+      });
+
+      // Clear the form after submitting
+      setTitle("");
+      setMessage("");
+    } catch (error) {
+      setAnnouncementError(error.message);
     }
-
-    // Add the announcement to DanceContext
-    addAnnouncement({
-      title: title.trim(),
-      message: message.trim()
-    });
-
-    // Clear the form after submitting
-    setTitle("");
-    setMessage("");
   };
 
   // Handle creating a new event
 const handleEventSubmit = (e) => {
   e.preventDefault();
+  setEventError("");
 
-  if (
-    !eventTitle.trim() ||
-    !eventDate ||
-    !eventTime ||
-    !eventLocation.trim()
-  ) {
-    return;
+  try {
+    // Validate event input
+    const cleanTitle = validateText(eventTitle, "Event title", 100);
+    const cleanLocation = validateText(eventLocation, "Event location", 150);
+
+    // Validate date and time
+    if (!eventDate || !eventTime) {
+      throw new Error("Event date and time are required.");
+    }
+
+    // Validate event type
+    if (!["Practice", "Game", "Performance"].includes(eventType)) {
+      throw new Error("Invalid event type.");
+    }
+
+    // Convert 24-hour time to a readable format
+    const [hours, minutes] = eventTime.split(":");
+    const hour = Number(hours);
+
+    const formattedTime = `${hour % 12 || 12}:${minutes} ${
+      hour >= 12 ? "PM" : "AM"
+    }`;
+
+    // Add the validated event
+    addEvent({
+      title: cleanTitle,
+      date: eventDate,
+      time: formattedTime,
+      location: cleanLocation,
+      type: eventType
+    });
+
+    // Clear the form
+    setEventTitle("");
+    setEventDate("");
+    setEventTime("");
+    setEventLocation("");
+    setEventType("Practice");
+
+  } catch (error) {
+    setEventError(error.message);
   }
-
-  // Convert 24-hour time to a readable format
-  const [hours, minutes] = eventTime.split(":");
-  const hour = Number(hours);
-
-  const formattedTime = `${hour % 12 || 12}:${minutes} ${
-    hour >= 12 ? "PM" : "AM"
-  }`;
-
-  addEvent({
-    title: eventTitle.trim(),
-    date: eventDate,
-    time: formattedTime,
-    location: eventLocation.trim(),
-    type: eventType
-  });
-
-  // Clear the form
-  setEventTitle("");
-  setEventDate("");
-  setEventTime("");
-  setEventLocation("");
-  setEventType("Practice");
 };
 
   return (
     <main className="page-content">
       <h2>Coach Management</h2>
-      <p>Manage team announcements and updates.</p>
+      <p>Manage team announcements, events, and choreography progress.</p>
+
+      {/* Team choreography progress */}
+      <section className="coach-section">
+        <h3>Team Choreography Progress</h3>
+
+        <p>Monitor your dancers as they learn team routines.</p>
+
+        {/* Overall team progress */}
+        <div className="progress-summary">
+          <h3>Overall Team Progress</h3>
+
+          <p>
+            {totalLearnedRoutines} of {totalPossibleRoutines} routines learned
+          </p>
+
+          <strong>{teamPercentage}% Complete</strong>
+
+          <div className="progress-bar">
+            <div
+              className="progress-fill"
+              style={{ width: `${teamPercentage}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Individual dancer progress */}
+        <h3>Individual Dancer Progress</h3>
+
+        {teamProgress.length === 0 && (
+          <p>No dancer accounts are currently registered.</p>
+        )}
+
+        <div className="team-progress-grid">
+          {teamProgress.map((dancer) => {
+
+            // Calculate individual learning progress
+            const learnedCount = routines.filter(
+              (routine) => dancer.learnedRoutines[routine.id]
+            ).length;
+
+            const percentage = routines.length > 0
+              ? Math.round((learnedCount / routines.length) * 100)
+              : 0;
+
+              return (
+                <div
+                  className="dancer-progress-card"
+                  key={dancer.username}
+                >
+                  <h4>{dancer.username}</h4>
+
+                  <p>
+                    {learnedCount} of {routines.length} routines learned
+                  </p>
+
+                  <strong>{percentage}% Complete</strong>
+
+                  <div className="progress-bar">
+                    <div
+                      className="progress-fill"
+                      style={{ width: `${percentage}%` }}
+                    />
+                  </div>
+
+                  {/* Individual routine statuses */}
+                  <div className="dancer-routine-list">
+                    {routines.map((routine) => (
+                      <div
+                        className="dancer-routine-row"
+                        key={routine.id}
+                      >
+                        <span>{routine.title}</span>
+
+                        <span
+                          className={
+                            dancer.learnedRoutines[routine.id]
+                              ? "status-learned"
+                              : "status-practicing"
+                          }
+                        >
+                          {dancer.learnedRoutines[routine.id]
+                            ? "✓ Learned"
+                            : "Practicing"}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+
 
       {/* Form for creating announcements */}
       <section className="coach-section">
         <h3>Create Announcement</h3>
 
-        <form className="announcement-form" onSubmit={handleSubmit}>
+          {announcementError && (
+            <p className="form-error" role="alert">
+              {announcementError}
+            </p>
+          )}
+
+        <form className="announcement-form" onSubmit={handleSubmit} noValidate>
           <label htmlFor="announcement-title">
             Announcement Title
           </label>
@@ -142,9 +288,16 @@ const handleEventSubmit = (e) => {
 <section className="coach-section">
   <h3>Create Team Event</h3>
 
+  {eventError && (
+    <p className="form-error" role="alert">
+      {eventError}
+    </p>
+  )}
+
   <form
     className="announcement-form"
-    onSubmit={handleEventSubmit}
+    onSubmit={handleEventSubmit} 
+    noValidate
   >
     <label htmlFor="event-title">Event Title</label>
     <input

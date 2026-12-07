@@ -2,13 +2,16 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, test, expect } from "vitest";
 import { DanceProvider } from "../context/DanceContext";
 import Schedule from "./Schedule";
+import { AuthProvider } from "../context/AuthContext";
 
 // Helper function to render Schedule with Context
 function renderSchedule() {
   return render(
-    <DanceProvider>
-      <Schedule />
-    </DanceProvider>
+    <AuthProvider>
+      <DanceProvider>
+        <Schedule />
+      </DanceProvider>
+    </AuthProvider>
   );
 }
 

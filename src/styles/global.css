@@ -445,7 +445,7 @@ body {
 
 /* Submit button */
 .coach-button {
-  align-self: flex-start;
+  align-self: center;
   padding: 12px 22px;
   margin-top: 10px;
   font-family: 'Fredoka', sans-serif;
@@ -481,9 +481,10 @@ body {
 }
 
 /* Delete announcement button */
-.delete-button {
+.coach-announcement .delete-button {
   display: block;
-  margin-top: 15px;
+  width: fit-content;
+  margin: 15px auto 0;
   padding: 10px 18px;
   font-family: 'Fredoka', sans-serif;
   font-size: 14px;
@@ -494,7 +495,7 @@ body {
   cursor: pointer;
 }
 
-.delete-button:hover {
+.coach-announcement .delete-button:hover {
   background-color: var(--header-color);
 }
 
@@ -547,4 +548,166 @@ body {
   .weather-grid {
     grid-template-columns: repeat(4, 1fr);
   }
+}
+
+/* Authentication navigation */
+.nav-user {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--secondary-text);
+  background-color: var(--background-color);
+  padding: 8px 14px;
+  border-radius: 20px;
+  text-transform: capitalize;
+}
+
+/* Logout button */
+.logout-button {
+  background-color: var(--accent-color);
+  color: white;
+  border: none;
+  border-radius: 20px;
+  padding: 8px 18px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.logout-button:hover {
+  background-color: #333333;
+}
+
+.logout-button:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 3px;
+}
+
+/* Allow navigation to wrap on smaller screens */
+.navigation {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+@media (max-width: 768px) {
+  .nav-user,
+  .logout-button {
+    font-size: 0.85rem;
+  }
+
+  .logout-button {
+    min-height: 44px;
+  }
+}
+
+/* Coach - Team Choreography Progress */
+
+.team-progress-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.dancer-progress-card {
+  background-color: var(--background-color);
+  border: 1px solid var(--border-color);
+  border-radius: 15px;
+  padding: 20px;
+}
+
+.dancer-progress-card h4 {
+  font-size: 22px;
+  font-weight: 600;
+  text-transform: capitalize;
+  text-align: center;
+  margin: 0 0 15px;
+}
+
+.dancer-progress-card p {
+  text-align: center;
+  color: var(--secondary-text);
+  margin-bottom: 10px;
+}
+
+.dancer-progress-card > strong {
+  display: block;
+  text-align: center;
+  font-size: 18px;
+}
+
+.dancer-routine-list {
+  margin-top: 20px;
+}
+
+.dancer-routine-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 15px;
+}
+
+.dancer-routine-row:last-child {
+  border-bottom: none;
+}
+
+.dancer-routine-row .status-learned,
+.dancer-routine-row .status-practicing {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Overall team progress summary */
+
+.coach-section .progress-summary {
+  text-align: center;
+  margin: 25px 0;
+  padding: 25px;
+}
+
+.coach-section .progress-summary h3 {
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+
+.coach-section .progress-summary strong {
+  font-size: 20px;
+}
+
+/* Responsive coach progress cards */
+
+@media (max-width: 600px) {
+  .team-progress-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dancer-progress-card {
+    padding: 15px;
+  }
+
+  .dancer-routine-row {
+    font-size: 14px;
+    gap: 10px;
+  }
+
+  .coach-section .progress-summary {
+    padding: 15px;
+  }
+}
+
+/* Form validation error messages */
+
+.form-error {
+  background-color: #FDECEC;
+  color: #B3261E;
+  border: 1px solid #F5C2C2;
+  border-radius: 10px;
+  padding: 12px 15px;
+  margin: 15px 0;
+  font-size: 15px;
+  font-weight: 500;
 }
